@@ -92,6 +92,38 @@ class TrainingController extends Controller
             file_put_contents($path . 'vectorizer.phpml', serialize($vectorizer));
             file_put_contents($path . 'tfidf.phpml', serialize($tfIdfTransformer));
 
+            // Extract IDF weights and Vocabulary for display
+            $vocabulary = $vectorizer->getVocabulary(); // returns [index => word]
+            
+            // Use Reflection to access private $idf property of TfIdfTransformer
+            $reflector = new \ReflectionClass($tfIdfTransformer);
+            $property = $reflector->getProperty('idf');
+            $property->setAccessible(true);
+            $idfWeights = $property->getValue($tfIdfTransformer);
+            
+            $wordWeights = [];
+            foreach ($vocabulary as $index => $word) {
+                $wordWeights[$word] = isset($idfWeights[$index]) ? round($idfWeights[$index], 4) : 0;
+            }
+            
+            // Sort by weight descending
+            arsort($wordWeights);
+            
+            $stats = [
+                'svm_config' => [
+                    'kernel' => 'Linear',
+                    'cost' => 1000,
+                    'degree' => 3,
+                    'gamma' => 'null',
+                    'coef0' => 0.0,
+                    'tolerance' => 0.001
+                ],
+                'tf_idf_weights' => $wordWeights,
+                'total_words' => count($wordWeights)
+            ];
+            
+            file_put_contents($path . 'training_stats.json', json_encode($stats, JSON_PRETTY_PRINT));
+
             return back()->with('success', 'Training SVM berhasil dilakukan pada ' . count($labels) . ' data komentar.');
 
         } catch (\Exception $e) {

@@ -269,6 +269,191 @@
                         </p>
                         <p class="text-sm text-gray-100 leading-relaxed font-mono">{{ $result['processed'] }}</p>
                     </div>
+
+                    <!-- Breakdown Table -->
+                    <div class="bg-slate-900/40 rounded-xl border border-gray-700/30 overflow-hidden flex flex-col">
+                        <div class="p-3 border-b border-gray-700/30 bg-slate-800/50 flex justify-between items-center">
+                            <p class="text-xs text-cyan-300 font-bold flex items-center gap-2 uppercase tracking-tighter">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                                </svg>
+                                Feature Extraction & Breakdown
+                            </p>
+                        </div>
+                        <div class="max-h-[300px] overflow-y-auto futuristic-scroll">
+                            <table class="w-full text-left">
+                                <thead class="bg-slate-900/80 sticky top-0 z-10 backdrop-blur-sm">
+                                    <tr>
+                                        <th class="p-3 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-700/30 w-1/4">Original</th>
+                                        <th class="p-3 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-700/30">Processed / Reason</th>
+                                        <th class="p-3 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-700/30 text-right w-1/4">TF-IDF Weight</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-700/30">
+                                    @foreach($result['breakdown'] as $item)
+                                    <tr class="hover:bg-white/[0.02] transition-colors">
+                                        <td class="p-3 border-r border-gray-700/30 font-mono text-xs text-gray-400">{{ $item['original'] }}</td>
+                                        <td class="p-3 border-r border-gray-700/30">
+                                            <div class="flex flex-col gap-0.5">
+                                                <span class="font-mono text-xs {{ $item['processed'] === '-' ? 'text-red-400 italic' : ($item['original'] !== $item['processed'] ? 'text-cyan-400 font-bold' : 'text-gray-300') }}">
+                                                    {{ $item['processed'] }}
+                                                </span>
+                                                <span class="text-[9px] uppercase tracking-wider text-gray-500 font-bold">{{ $item['reason'] }}</span>
+                                            </div>
+                                        </td>
+                                        <td class="p-3 text-xs font-mono text-cyan-400 text-right">{!! $item['weight'] !!}</td>
+                                    </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Perhitungan TF-IDF -->
+                    <div class="bg-purple-900/20 rounded-xl border border-purple-500/30 overflow-hidden flex flex-col">
+                        <div class="p-3 border-b border-purple-500/30 bg-purple-800/20 flex justify-between items-center">
+                            <p class="text-xs text-purple-300 font-bold flex items-center gap-2 uppercase tracking-tighter">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                                </svg>
+                                Perhitungan TF-IDF Input
+                            </p>
+                        </div>
+                        <!-- Formula Explanation -->
+                        <div class="px-4 pt-3 pb-2 border-b border-white/5">
+                            <p class="text-[11px] text-gray-400 mb-2">Rumus perhitungan bobot setiap kata pada input ini:</p>
+                            <div class="bg-black/50 p-2 rounded-lg border border-white/5 mb-2 text-center">
+                                <p class="text-xs font-mono text-purple-300">TF-IDF(t,d) = TF(t,d) × IDF(t)</p>
+                            </div>
+                            <ul class="text-[10px] text-gray-500 space-y-1 list-disc list-inside">
+                                <li><strong class="text-purple-300">TF(t,d)</strong> = Jumlah kemunculan kata <i>t</i> dalam dokumen input <i>d</i>.</li>
+                                <li><strong class="text-purple-300">IDF(t)</strong> = log₁₀(N / df(t)), di mana N = total dokumen latih, df(t) = jumlah dokumen yang mengandung kata <i>t</i>.</li>
+                            </ul>
+                        </div>
+                        <!-- Calculation Table -->
+                        <div class="max-h-[250px] overflow-y-auto futuristic-scroll">
+                            <table class="w-full text-left">
+                                <thead class="bg-purple-900/30 sticky top-0 z-10 backdrop-blur-sm">
+                                    <tr>
+                                        <th class="p-3 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-purple-500/20">Kata</th>
+                                        <th class="p-3 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-purple-500/20 text-center">TF</th>
+                                        <th class="p-3 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-purple-500/20 text-center">IDF</th>
+                                        <th class="p-3 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-purple-500/20 text-center">TF × IDF</th>
+                                        <th class="p-3 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-purple-500/20">Perhitungan</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-purple-500/10">
+                                    @foreach($result['perhitungan'] as $calc)
+                                    <tr class="hover:bg-white/[0.02] transition-colors">
+                                        <td class="p-3 border-r border-purple-500/10 font-mono text-xs text-purple-300 font-bold">{{ $calc['word'] }}</td>
+                                        <td class="p-3 border-r border-purple-500/10 text-xs font-mono text-gray-300 text-center">{{ $calc['tf'] }}</td>
+                                        <td class="p-3 border-r border-purple-500/10 text-xs font-mono text-gray-300 text-center">{{ $calc['idf'] }}</td>
+                                        <td class="p-3 border-r border-purple-500/10 text-xs font-mono text-cyan-400 text-center font-bold">{{ $calc['tfidf'] }}</td>
+                                        <td class="p-3 text-[10px] font-mono text-gray-500">{{ $calc['tf'] }} × {{ $calc['idf'] }} = {{ $calc['tfidf'] }}</td>
+                                    </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- SVM Decision Calculation -->
+                    <div class="bg-indigo-900/20 rounded-xl border border-indigo-500/30 overflow-hidden flex flex-col mt-4">
+                        <div class="p-3 border-b border-indigo-500/30 bg-indigo-800/20 flex justify-between items-center">
+                            <p class="text-xs text-indigo-300 font-bold flex items-center gap-2 uppercase tracking-tighter">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                                </svg>
+                                Perhitungan Keputusan SVM (Decision Function)
+                            </p>
+                        </div>
+                        <div class="p-4">
+                            <!-- Formula -->
+                            <p class="text-xs text-gray-300 leading-relaxed mb-3">
+                                Linear SVM menghitung skor keputusan menggunakan persamaan <i>hyperplane</i>:
+                            </p>
+                            <div class="bg-black/50 p-3 rounded-lg border border-white/5 mb-3 text-center">
+                                <p class="text-sm font-mono text-cyan-300 tracking-wider">f(x) = (w₁·x₁) + (w₂·x₂) + ... + (wₙ·xₙ) + b</p>
+                            </div>
+                            <ul class="text-[10px] text-gray-500 space-y-1 list-disc list-inside mb-4">
+                                <li><strong class="text-indigo-300">x</strong> = Bobot TF-IDF setiap kata pada input (dari perhitungan di atas).</li>
+                                <li><strong class="text-indigo-300">w</strong> = Bobot SVM yang dipelajari dari data latih (<i>training weight</i>).</li>
+                                <li><strong class="text-indigo-300">b</strong> = Bias (Intercept) = −ρ (rho) dari model.</li>
+                            </ul>
+
+                            @if(isset($result['svm_decision']['terms']))
+                            <p class="text-xs text-gray-300 font-medium mb-2">Aturan Klasifikasi (Decision Function):</p>
+                            <div class="flex flex-col gap-2 mb-4">
+                                <div class="flex items-center gap-3 {{ $result['svm_decision']['class_pos'] === 'Positif' ? 'bg-emerald-500/10 border-emerald-500/20' : 'bg-rose-500/10 border-rose-500/20' }} border p-2 rounded-lg">
+                                    <span class="font-mono {{ $result['svm_decision']['class_pos'] === 'Positif' ? 'text-emerald-400' : 'text-rose-400' }} text-xs font-bold w-16">f(x) > 0</span>
+                                    <span class="text-[10px] text-gray-300">Skor akhir di atas nol, model mengklasifikasikan sebagai <b class="{{ $result['svm_decision']['class_pos'] === 'Positif' ? 'text-emerald-400' : 'text-rose-400' }}">{{ $result['svm_decision']['class_pos'] ?? 'Positif' }}</b>.</span>
+                                </div>
+                                <div class="flex items-center gap-3 {{ $result['svm_decision']['class_neg'] === 'Positif' ? 'bg-emerald-500/10 border-emerald-500/20' : 'bg-rose-500/10 border-rose-500/20' }} border p-2 rounded-lg">
+                                    <span class="font-mono {{ $result['svm_decision']['class_neg'] === 'Positif' ? 'text-emerald-400' : 'text-rose-400' }} text-xs font-bold w-16">f(x) < 0</span>
+                                    <span class="text-[10px] text-gray-300">Skor akhir di bawah nol, model mengklasifikasikan sebagai <b class="{{ $result['svm_decision']['class_neg'] === 'Positif' ? 'text-emerald-400' : 'text-rose-400' }}">{{ $result['svm_decision']['class_neg'] ?? 'Negatif' }}</b>.</span>
+                                </div>
+                            </div>
+                            <!-- Actual Calculation Table -->
+                            <div class="max-h-[220px] overflow-y-auto futuristic-scroll mb-3 border border-indigo-500/20 rounded-lg">
+                                <table class="w-full text-left">
+                                    <thead class="bg-indigo-900/40 sticky top-0 z-10 backdrop-blur-sm">
+                                        <tr>
+                                            <th class="p-2 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-indigo-500/20">Kata</th>
+                                            <th class="p-2 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-indigo-500/20 text-center">w (SVM Weight)</th>
+                                            <th class="p-2 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-indigo-500/20 text-center">x (TF-IDF)</th>
+                                            <th class="p-2 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-indigo-500/20 text-center">w × x</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-indigo-500/10">
+                                        @foreach($result['svm_decision']['terms'] as $term)
+                                        <tr class="hover:bg-white/[0.02] transition-colors">
+                                            <td class="p-2 border-r border-indigo-500/10 font-mono text-xs text-indigo-300 font-bold">{{ $term['word'] }}</td>
+                                            <td class="p-2 border-r border-indigo-500/10 text-xs font-mono text-gray-300 text-center">{{ $term['w'] }}</td>
+                                            <td class="p-2 border-r border-indigo-500/10 text-xs font-mono text-gray-300 text-center">{{ $term['x'] }}</td>
+                                            <td class="p-2 text-xs font-mono text-center font-bold {{ $term['wx'] >= 0 ? 'text-emerald-400' : 'text-rose-400' }}">{{ $term['wx'] > 0 ? '+' : '' }}{{ $term['wx'] }}</td>
+                                        </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- Final Calculation -->
+                            <div class="bg-black/50 rounded-lg border border-white/5 p-3 space-y-2">
+                                <div class="flex justify-between items-center text-xs font-mono border-b border-white/5 pb-2">
+                                    <span class="text-gray-400">Σ(w·x) = dot product</span>
+                                    <span class="text-gray-200 font-bold">{{ $result['svm_decision']['dot'] }}</span>
+                                </div>
+                                <div class="flex justify-between items-center text-xs font-mono border-b border-white/5 pb-2">
+                                    <span class="text-gray-400">b (bias) = −ρ = −({{ $result['svm_decision']['rho'] }})</span>
+                                    <span class="text-gray-200 font-bold">{{ $result['svm_decision']['bias'] }}</span>
+                                </div>
+                                <div class="flex justify-between items-center text-sm font-mono pt-1">
+                                    <span class="text-indigo-300 font-bold">f(x) = {{ $result['svm_decision']['dot'] }} + ({{ $result['svm_decision']['bias'] }})</span>
+                                    <span class="text-lg font-black {{ $result['svm_decision']['fx'] >= 0 ? 'text-emerald-400' : 'text-rose-400' }}">
+                                        = {{ $result['svm_decision']['fx'] }}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Final Decision -->
+                            <div class="mt-3 p-3 rounded-lg {{ $result['svm_decision']['label'] === 'Positif' ? 'bg-emerald-500/10 border border-emerald-500/20' : 'bg-rose-500/10 border border-rose-500/20' }}">
+                                <p class="text-xs text-center">
+                                    <span class="font-mono {{ $result['svm_decision']['label'] === 'Positif' ? 'text-emerald-400' : 'text-rose-400' }} font-bold">
+                                        f(x) = {{ $result['svm_decision']['fx'] }} {{ $result['svm_decision']['fx'] >= 0 ? '≥' : '<' }} 0
+                                    </span>
+                                    <span class="text-gray-300 mx-2">→</span>
+                                    <span class="font-bold text-sm {{ $result['svm_decision']['label'] === 'Positif' ? 'text-emerald-400' : 'text-rose-400' }}">
+                                        Sentimen {{ $result['svm_decision']['label'] }}
+                                    </span>
+                                </p>
+                            </div>
+                            @elseif(isset($result['svm_decision']['error']))
+                            <div class="bg-red-500/10 border border-red-500/20 p-3 rounded-lg">
+                                <p class="text-xs text-red-400">Tidak dapat mengekstrak bobot SVM: {{ $result['svm_decision']['error'] }}</p>
+                            </div>
+                            @endif
+                        </div>
+                    </div>
                 </div>
             @else
                 <!-- Empty/Waiting State -->

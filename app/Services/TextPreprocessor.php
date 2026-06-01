@@ -11,12 +11,9 @@ class TextPreprocessor
      * @param string $original The raw input text
      * @return string The fully processed text
      */
-    public function processText($original)
+    public function getStopwords()
     {
-        // ======================
-        // COMPREHENSIVE STOPWORDS
-        // ======================
-        $stopwords = [
+        return [
             // Basic Indonesian stopwords
             'dan', 'atau', 'serta', 'dari', 'ke', 'di', 'pada', 'untuk', 'buat', 'yang', 'bahwa',
             'kalau', 'jika', 'bila', 'tapi', 'tetapi', 'namun', 'melainkan', 'karena', 'sebab',
@@ -121,19 +118,28 @@ class TextPreprocessor
             'hrs', 'harus', 'wajib', 'dalam', 'dlm', 'dalzm', 'dalem',
             'bsa', 'bisa', 'dpt', 'dapat',
         ];
+    }
 
+    public function getNegationWords()
+    {
+        return ['tidak', 'belum', 'jangan', 'bukan', 'tak', 'takkan', 
+                'takpernah', 'enggak', 'nggak', 'ga', 'gak', 'tidak usah', 
+                'tidak mau', 'pasti', 'palak', 'kasih', 'minta', 'tanya',
+                'berantas', 'basmi', 'cari', 'rampok', 'suruh', 'dishub',
+                'kampung', 'tertib', 'ide', 'hitung', 'peras', 'masuk',
+                'retribusi', 'jamin', 'lebih', 'transparan', 'tolak'];
+    }
+
+    public function processText($original)
+    {
+        $stopwords = $this->getStopwords();
         $text = $this->handleCaseFolding($original);
         $text = $this->handleCleansing($text);
         $tokens = $this->handleTokenizing($text);
         $tokens = $this->handleNormalization($tokens);
 
         $tokens = array_filter($tokens, function ($word) use ($stopwords) {
-            $negationWords = ['tidak', 'belum', 'jangan', 'bukan', 'tak', 'takkan', 
-                              'takpernah', 'enggak', 'nggak', 'ga', 'gak', 'tidak usah', 
-                              'tidak mau', 'pasti', 'palak', 'kasih', 'minta', 'tanya',
-                              'berantas', 'basmi', 'cari', 'rampok', 'suruh', 'dishub',
-                              'kampung', 'tertib', 'ide', 'hitung', 'peras', 'masuk',
-                              'retribusi', 'jamin', 'lebih', 'transparan', 'tolak'];
+            $negationWords = $this->getNegationWords();
             
             if (in_array($word, $negationWords)) {
                 return true;
@@ -154,6 +160,100 @@ class TextPreprocessor
         $finalTokens = array_filter($finalTokens);
         
         return implode(' | ', $finalTokens);
+    }
+
+    /**
+     * Analyze word-by-word preprocessing transformations.
+     * 
+     * @param string $originalText
+     * @return array
+     */
+    public function analyzeText($originalText)
+    {
+        $stopwords = $this->getStopwords();
+        $negationWords = $this->getNegationWords();
+        
+        $originalWords = explode(' ', $originalText);
+        $originalWords = array_filter($originalWords, function($w) {
+            return trim($w) !== '';
+        });
+
+        $analysis = [];
+        
+        // This regex tries to strip punctuation attached to words for the original word display,
+        // but we pass the raw word through the pipeline
+        foreach ($originalWords as $word) {
+            // Check what happens to this specific word
+            $step1 = $this->handleCaseFolding($word);
+            $step2 = $this->handleCleansing($step1);
+            
+            if (trim($step2) === '') {
+                // Was completely cleansed
+                $analysis[] = [
+                    'original' => $word,
+                    'processed' => '-',
+                    'reason' => 'Dihapus (Karakter khusus / tanda baca)'
+                ];
+                continue;
+            }
+            
+            $tokens = $this->handleTokenizing($step2);
+            $tokens = $this->handleNormalization($tokens);
+            
+            $processedTokens = [];
+            foreach ($tokens as $t) {
+                // Stopword check
+                if (in_array($t, $negationWords)) {
+                    // Keep
+                } elseif (in_array($t, $stopwords)) {
+                    $analysis[] = [
+                        'original' => $word,
+                        'processed' => '-',
+                        'reason' => 'Dihapus (Stopword / Kata Tidak Penting)'
+                    ];
+                    continue 2;
+                } elseif (strlen($t) <= 2 && !in_array($t, $negationWords)) {
+                    $analysis[] = [
+                        'original' => $word,
+                        'processed' => '-',
+                        'reason' => 'Dihapus (Kata terlalu pendek)'
+                    ];
+                    continue 2;
+                }
+                
+                // Stemming
+                $stemmedArr = $this->handleStemming([$t]);
+                if (empty($stemmedArr)) {
+                    $analysis[] = [
+                        'original' => $word,
+                        'processed' => '-',
+                        'reason' => 'Dihapus (Hasil stemming kosong)'
+                    ];
+                    continue 2;
+                }
+                
+                $processedTokens = array_merge($processedTokens, $stemmedArr);
+            }
+            
+            if (!empty($processedTokens)) {
+                $finalStr = implode(' ', $processedTokens);
+                if ($finalStr !== $word) {
+                    $analysis[] = [
+                        'original' => $word,
+                        'processed' => $finalStr,
+                        'reason' => 'Dinormalisasi / Stemming'
+                    ];
+                } else {
+                    $analysis[] = [
+                        'original' => $word,
+                        'processed' => $finalStr,
+                        'reason' => 'Kata dipertahankan'
+                    ];
+                }
+            }
+        }
+
+        return array_values($analysis);
     }
 
     /**

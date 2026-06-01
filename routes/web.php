@@ -69,6 +69,7 @@ Route::middleware('auth')->group(function () {
         // Machine Learning Pipeline (Preprocessing & Training)
         Route::get('/train-model', [PreprocessingController::class, 'index'])->name('train-model.index');
         Route::post('/train-model/process', [PreprocessingController::class, 'process'])->name('train-model.process');
+        Route::get('/train-model/analyze/{id}', [PreprocessingController::class, 'analyze'])->name('train-model.analyze');
         
         // Clear Testing Results
         Route::delete('/testing/clear', [TestingController::class, 'clear'])->name('testing.clear');

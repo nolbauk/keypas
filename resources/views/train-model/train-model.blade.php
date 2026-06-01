@@ -163,7 +163,7 @@
         </thead>
         <tbody class="divide-y divide-gray-700/50">
             @forelse($results as $index => $row)
-            <tr class="group hover:bg-white/[0.02] transition-all duration-300">
+            <tr class="group hover:bg-white/[0.05] transition-all duration-300 cursor-pointer" onclick="openAnalysisModal({{ $row->id }})">
                 <td class="p-4">
                     <span class="text-sm font-black text-gray-400 group-hover:text-cyan-400 transition-colors">{{ $index + 1 }}</span>
                 </td>
@@ -196,6 +196,214 @@
             @endforelse
         </tbody>
     </table>
+</div>
+
+@if(isset($stats))
+<div class="mt-8 mb-4">
+    <h2 class="text-2xl font-black text-white flex items-center gap-3 uppercase tracking-tight">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+        </svg>
+        Model Information & Feature Extraction
+    </h2>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <!-- SVM Config Card -->
+    <div class="glass rounded-3xl p-6 border border-white/5 bg-slate-900/50">
+        <div class="flex items-center gap-2 mb-6 border-b border-white/10 pb-4">
+            <div class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></div>
+            <h3 class="text-sm font-black text-emerald-400 uppercase tracking-widest">SVM Configuration</h3>
+        </div>
+        
+        <div class="space-y-4">
+            <div class="flex justify-between items-center border-b border-white/5 pb-2">
+                <span class="text-xs text-gray-400 font-bold uppercase tracking-widest">Kernel Type</span>
+                <span class="text-sm font-black text-white">{{ $stats['svm_config']['kernel'] }}</span>
+            </div>
+            <div class="flex justify-between items-center border-b border-white/5 pb-2">
+                <span class="text-xs text-gray-400 font-bold uppercase tracking-widest">Cost (C)</span>
+                <span class="text-sm font-black text-cyan-400">{{ $stats['svm_config']['cost'] }}</span>
+            </div>
+            <div class="flex justify-between items-center border-b border-white/5 pb-2">
+                <span class="text-xs text-gray-400 font-bold uppercase tracking-widest">Degree</span>
+                <span class="text-sm font-black text-cyan-400">{{ $stats['svm_config']['degree'] }}</span>
+            </div>
+            <div class="flex justify-between items-center border-b border-white/5 pb-2">
+                <span class="text-xs text-gray-400 font-bold uppercase tracking-widest">Gamma</span>
+                <span class="text-sm font-black text-cyan-400">{{ $stats['svm_config']['gamma'] }}</span>
+            </div>
+            <div class="flex justify-between items-center border-b border-white/5 pb-2">
+                <span class="text-xs text-gray-400 font-bold uppercase tracking-widest">Tolerance</span>
+                <span class="text-sm font-black text-cyan-400">{{ $stats['svm_config']['tolerance'] }}</span>
+            </div>
+            <div class="flex justify-between items-center">
+                <span class="text-xs text-gray-400 font-bold uppercase tracking-widest">Vocabulary Size</span>
+                <span class="text-sm font-black text-emerald-400">{{ number_format($stats['total_words']) }} words</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- TF-IDF Weights -->
+    <div class="lg:col-span-2 glass rounded-3xl flex flex-col border border-white/5 overflow-hidden">
+        <div class="p-4 border-b border-white/10 bg-slate-900/80 flex items-center gap-3">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+            </svg>
+            <h3 class="text-sm font-black text-purple-400 uppercase tracking-widest">TF-IDF Weights Dictionary</h3>
+        </div>
+        
+        <div class="flex-1 max-h-[350px] overflow-y-auto futuristic-scroll bg-black/40">
+            <table class="w-full text-left">
+                <thead class="bg-slate-900 sticky top-0 z-10">
+                    <tr>
+                        <th class="p-4 text-xs font-black text-gray-400 uppercase tracking-widest border-b border-white/5">Term / Word</th>
+                        <th class="p-4 text-xs font-black text-gray-400 uppercase tracking-widest border-b border-white/5 text-right w-1/3">IDF Weight</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-white/5">
+                    @foreach($stats['tf_idf_weights'] as $word => $weight)
+                    <tr class="hover:bg-white/[0.02] transition-colors">
+                        <td class="p-4 font-mono text-sm text-gray-300 border-r border-white/5">{{ $word }}</td>
+                        <td class="p-4 text-sm font-mono text-cyan-400 text-right">{{ number_format($weight, 4) }}</td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Hyperparameter Theoretical Explanations -->
+<div class="mt-12 mb-4">
+    <h2 class="text-2xl font-black text-white flex items-center gap-3 uppercase tracking-tight">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+        </svg>
+        Hyperparameter Configuration & Theoretical Justification
+    </h2>
+    <p class="text-gray-400 mt-2 ml-10 text-sm">Landasan teori dan justifikasi pengaturan hyperparameter untuk algoritma TF-IDF dan SVM.</p>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-12 animate-in fade-in slide-in-from-bottom-4 duration-500 delay-100">
+    <!-- TF-IDF Parameters -->
+    <div class="glass rounded-3xl p-6 border border-white/5 bg-slate-900/50">
+        <div class="flex items-center gap-3 mb-6 border-b border-white/10 pb-4">
+            <div class="w-8 h-8 rounded-full bg-purple-500/20 flex items-center justify-center border border-purple-500/30">
+                <span class="text-purple-400 font-black text-xs">TF</span>
+            </div>
+            <h3 class="text-lg font-black text-purple-400 uppercase tracking-widest">TF-IDF Parameters</h3>
+        </div>
+        
+        <div class="space-y-6">
+            <div class="border-l-2 border-purple-500/30 pl-4">
+                <h4 class="text-white font-bold mb-1"><code class="text-purple-300 bg-purple-500/10 px-2 py-0.5 rounded">ngram_range: (1, 1)</code></h4>
+                <p class="text-xs text-gray-300 mb-1"><span class="text-gray-500 font-bold uppercase tracking-wider">How:</span> Mengekstrak kata tunggal (unigram) daripada pasangan kata.</p>
+                <p class="text-xs text-gray-400"><span class="text-gray-500 font-bold uppercase tracking-wider">Why:</span> Menjaga ruang dimensi fitur tetap efisien dan mencegah overfitting pada dataset komentar singkat yang datanya sangat sparse (jarang).</p>
+            </div>
+            
+            <div class="border-l-2 border-purple-500/30 pl-4">
+                <h4 class="text-white font-bold mb-1"><code class="text-purple-300 bg-purple-500/10 px-2 py-0.5 rounded">max_features: None</code></h4>
+                <p class="text-xs text-gray-300 mb-1"><span class="text-gray-500 font-bold uppercase tracking-wider">How:</span> Menggunakan seluruh kosakata valid yang ditemukan dalam dataset.</p>
+                <p class="text-xs text-gray-400"><span class="text-gray-500 font-bold uppercase tracking-wider">Why:</span> Memastikan kata-kata bersentimen kuat yang jarang muncul (rare words) tidak dibuang sebelum proses training SVM.</p>
+            </div>
+            
+            <div class="border-l-2 border-purple-500/30 pl-4">
+                <h4 class="text-white font-bold mb-1"><code class="text-purple-300 bg-purple-500/10 px-2 py-0.5 rounded">min_df: 0.0</code></h4>
+                <p class="text-xs text-gray-300 mb-1"><span class="text-gray-500 font-bold uppercase tracking-wider">How:</span> Memasukkan semua kata tanpa menghiraukan seberapa jarang kata tersebut muncul di dokumen lain.</p>
+                <p class="text-xs text-gray-400"><span class="text-gray-500 font-bold uppercase tracking-wider">Why:</span> Pada dataset teks pendek, threshold minimum yang ketat berisiko menghapus indikator sentimen yang krusial.</p>
+            </div>
+
+            <div class="border-l-2 border-purple-500/30 pl-4">
+                <h4 class="text-white font-bold mb-1"><code class="text-purple-300 bg-purple-500/10 px-2 py-0.5 rounded">max_df: 1.0</code></h4>
+                <p class="text-xs text-gray-300 mb-1"><span class="text-gray-500 font-bold uppercase tracking-wider">How:</span> Tidak membuang kata yang frekuensi kemunculannya sangat tinggi.</p>
+                <p class="text-xs text-gray-400"><span class="text-gray-500 font-bold uppercase tracking-wider">Why:</span> Kata tidak penting (stopwords) sudah dihapus secara ketat pada tahap preprocessing, sehingga kata berfrekuensi tinggi yang tersisa biasanya sangat relevan dengan domain (misal: "parkir").</p>
+            </div>
+
+            <div class="border-l-2 border-purple-500/30 pl-4">
+                <h4 class="text-white font-bold mb-1"><code class="text-purple-300 bg-purple-500/10 px-2 py-0.5 rounded">sublinear_tf: False</code></h4>
+                <p class="text-xs text-gray-300 mb-1"><span class="text-gray-500 font-bold uppercase tracking-wider">How:</span> Menggunakan frekuensi term linier standar, bukan skala logaritmik (1 + log(tf)).</p>
+                <p class="text-xs text-gray-400"><span class="text-gray-500 font-bold uppercase tracking-wider">Why:</span> Karena komentar sangat pendek, satu kata jarang muncul berulang kali dalam satu kalimat, sehingga scaling logaritmik tidak diperlukan.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- SVM Parameters -->
+    <div class="glass rounded-3xl p-6 border border-white/5 bg-slate-900/50">
+        <div class="flex items-center gap-3 mb-6 border-b border-white/10 pb-4">
+            <div class="w-8 h-8 rounded-full bg-emerald-500/20 flex items-center justify-center border border-emerald-500/30">
+                <span class="text-emerald-400 font-black text-xs">SV</span>
+            </div>
+            <h3 class="text-lg font-black text-emerald-400 uppercase tracking-widest">SVM Parameters</h3>
+        </div>
+        
+        <div class="space-y-6">
+            <div class="border-l-2 border-emerald-500/30 pl-4">
+                <h4 class="text-white font-bold mb-1"><code class="text-emerald-300 bg-emerald-500/10 px-2 py-0.5 rounded">kernel: Linear</code></h4>
+                <p class="text-xs text-gray-300 mb-1"><span class="text-gray-500 font-bold uppercase tracking-wider">How:</span> Membangun hyperplane lurus (linear) untuk memisahkan kelas positif dan negatif.</p>
+                <p class="text-xs text-gray-400"><span class="text-gray-500 font-bold uppercase tracking-wider">Why:</span> Klasifikasi teks menggunakan TF-IDF menghasilkan data dengan dimensi sangat tinggi (high-dimensional) dan sparse. Data seperti ini hampir selalu bisa dipisahkan secara linier. Kernel linear lebih cepat dan mengurangi risiko overfitting dibandingkan kernel kompleks seperti RBF.</p>
+            </div>
+            
+            <div class="border-l-2 border-emerald-500/30 pl-4">
+                <h4 class="text-white font-bold mb-1"><code class="text-emerald-300 bg-emerald-500/10 px-2 py-0.5 rounded">C (Cost): 1000</code></h4>
+                <p class="text-xs text-gray-300 mb-1"><span class="text-gray-500 font-bold uppercase tracking-wider">How:</span> Memberikan penalti error yang sangat tinggi untuk setiap data latih yang salah klasifikasi.</p>
+                <p class="text-xs text-gray-400"><span class="text-gray-500 font-bold uppercase tracking-wider">Why:</span> Menciptakan "Hard Margin" yang secara ketat memisahkan data latih (training data) untuk memaksimalkan akurasi, dengan asumsi data latih sudah bersih dari noise saat preprocessing.</p>
+            </div>
+            
+            <div class="border-l-2 border-emerald-500/30 pl-4">
+                <h4 class="text-white font-bold mb-1"><code class="text-emerald-300 bg-emerald-500/10 px-2 py-0.5 rounded">gamma: Auto / Null</code></h4>
+                <p class="text-xs text-gray-300 mb-1"><span class="text-gray-500 font-bold uppercase tracking-wider">How:</span> Mengontrol pengaruh dari satu titik data latih.</p>
+                <p class="text-xs text-gray-400"><span class="text-gray-500 font-bold uppercase tracking-wider">Why:</span> Parameter ini diabaikan (tidak memiliki efek) ketika menggunakan Kernel Linear. Parameter gamma hanya digunakan untuk evaluasi matematis pada kernel RBF atau Polynomial.</p>
+            </div>
+
+            <div class="border-l-2 border-emerald-500/30 pl-4">
+                <h4 class="text-white font-bold mb-1"><code class="text-emerald-300 bg-emerald-500/10 px-2 py-0.5 rounded">class_weight: Uniform</code></h4>
+                <p class="text-xs text-gray-300 mb-1"><span class="text-gray-500 font-bold uppercase tracking-wider">How:</span> Menerapkan penalti (Cost) yang sama besar untuk kesalahan pada semua kelas.</p>
+                <p class="text-xs text-gray-400"><span class="text-gray-500 font-bold uppercase tracking-wider">Why:</span> Mengasumsikan sentimen positif dan negatif memiliki tingkat kepentingan yang sama, sehingga tidak ada bias buatan yang dimasukkan ke dalam algoritma selama pembentukan hyperplane.</p>
+            </div>
+        </div>
+    </div>
+</div>
+@endif
+
+<!-- Analysis Modal -->
+<div id="analysisModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
+    <div class="glass w-full max-w-3xl rounded-3xl border border-cyan-500/30 overflow-hidden flex flex-col shadow-2xl shadow-cyan-500/10 m-4">
+        <!-- Modal Header -->
+        <div class="p-6 border-b border-white/5 bg-slate-900/50 flex justify-between items-center relative overflow-hidden">
+            <div class="absolute inset-0 bg-gradient-to-r from-cyan-500/10 to-transparent"></div>
+            <div class="relative z-10 flex items-center gap-3">
+                <div class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse shadow-[0_0_10px_rgba(34,211,238,0.8)]"></div>
+                <h3 class="text-xl font-black text-white uppercase tracking-wider">Word Analysis Breakdown</h3>
+            </div>
+            <button id="closeModalBtn" class="relative z-10 text-gray-400 hover:text-white transition-colors p-2 rounded-full hover:bg-white/5">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+        
+        <!-- Modal Body -->
+        <div class="p-6 max-h-[60vh] overflow-y-auto futuristic-scroll bg-slate-900/80">
+            <div id="modalLoading" class="flex flex-col items-center justify-center py-10 gap-4 hidden">
+                <div class="w-8 h-8 border-2 border-cyan-500/30 border-t-cyan-400 rounded-full animate-spin"></div>
+                <span class="text-sm font-bold text-cyan-400 uppercase tracking-widest animate-pulse">Analyzing sequence...</span>
+            </div>
+            
+            <table id="analysisTable" class="w-full text-left hidden">
+                <thead class="bg-black/40">
+                    <tr>
+                        <th class="p-4 text-xs font-black text-gray-400 uppercase tracking-widest border-b border-white/5 w-1/3">Original Word</th>
+                        <th class="p-4 text-xs font-black text-gray-400 uppercase tracking-widest border-b border-white/5">Processed Result / Reason</th>
+                        <th class="p-4 text-xs font-black text-gray-400 uppercase tracking-widest border-b border-white/5 text-right w-1/4">TF-IDF Weight</th>
+                    </tr>
+                </thead>
+                <tbody id="analysisTableBody" class="divide-y divide-white/5">
+                    <!-- Rows injected via JS -->
+                </tbody>
+            </table>
+        </div>
+    </div>
 </div>
 
 <script>
@@ -266,6 +474,71 @@ document.getElementById('preprocessForm').addEventListener('submit', function(e)
             }, 800);
         }
     }, 350);
+});
+
+// Analysis Modal Logic
+const analysisModal = document.getElementById('analysisModal');
+const closeModalBtn = document.getElementById('closeModalBtn');
+const modalLoading = document.getElementById('modalLoading');
+const analysisTable = document.getElementById('analysisTable');
+const analysisTableBody = document.getElementById('analysisTableBody');
+
+function openAnalysisModal(id) {
+    analysisModal.classList.remove('hidden');
+    analysisModal.classList.add('flex');
+    modalLoading.classList.remove('hidden');
+    analysisTable.classList.add('hidden');
+    
+    fetch(`/train-model/analyze/${id}`)
+        .then(res => res.json())
+        .then(data => {
+            modalLoading.classList.add('hidden');
+            analysisTable.classList.remove('hidden');
+            
+            if (data.success && data.data) {
+                analysisTableBody.innerHTML = '';
+                data.data.forEach(item => {
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-white/[0.02] transition-colors';
+                    
+                    let processedClass = 'text-gray-300';
+                    if (item.processed === '-') {
+                        processedClass = 'text-red-400 italic';
+                    } else if (item.original !== item.processed) {
+                        processedClass = 'text-cyan-400 font-bold';
+                    }
+                    
+                    tr.innerHTML = `
+                        <td class="p-4 border-r border-white/5 font-mono text-sm text-gray-400">${item.original}</td>
+                        <td class="p-4 text-sm border-r border-white/5">
+                            <div class="flex flex-col gap-1">
+                                <span class="font-mono ${processedClass}">${item.processed}</span>
+                                <span class="text-[10px] uppercase tracking-wider text-gray-500 font-bold">${item.reason}</span>
+                            </div>
+                        </td>
+                        <td class="p-4 text-sm font-mono text-cyan-400 text-right">${item.weight}</td>
+                    `;
+                    analysisTableBody.appendChild(tr);
+                });
+            }
+        })
+        .catch(err => {
+            modalLoading.classList.add('hidden');
+            console.error(err);
+            alert("Failed to analyze text.");
+        });
+}
+
+closeModalBtn.addEventListener('click', () => {
+    analysisModal.classList.add('hidden');
+    analysisModal.classList.remove('flex');
+});
+
+analysisModal.addEventListener('click', (e) => {
+    if (e.target === analysisModal) {
+        analysisModal.classList.add('hidden');
+        analysisModal.classList.remove('flex');
+    }
 });
 </script>
 
